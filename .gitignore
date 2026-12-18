@@ -1,4 +1,6 @@
 node_modules
+infra/node_modules
+infra/bin
 .wrangler
 dist
 .dev.vars*

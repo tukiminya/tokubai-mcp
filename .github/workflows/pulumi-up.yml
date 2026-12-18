@@ -1,0 +1,60 @@
+name: Pulumi Up
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "infra/**"
+      - ".github/workflows/pulumi-up.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  up:
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: pulumi-tukimi-tokubai-mcp-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.pulumi.com/tukimi/tokubai-mcp/production
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v5
+        with:
+          working_directory: infra
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Authenticate to Pulumi Cloud with OIDC
+        uses: pulumi/auth-actions@v2
+        with:
+          organization: tukimi
+          requested-token-type: urn:pulumi:token-type:access_token:personal
+          scope: user:tukiminya
+
+      - name: Apply Pulumi update
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_INFRA_API_TOKEN }}
+        run: |
+          pulumi up \
+            --stack tukimi/tokubai-mcp/production \
+            --yes \
+            --non-interactive \
+            --suppress-progress

@@ -1,0 +1,7 @@
+name: tokubai-mcp
+description: Cloudflare infrastructure for tokubai-mcp managed with Pulumi
+runtime:
+  name: nodejs
+  options:
+    packagemanager: pnpm
+    typescript: true
